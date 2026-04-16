@@ -1,0 +1,81 @@
+{% liquid
+  assign global_lazyload = settings.image_lazyload
+  if lazyload == null
+    assign lazyload = global_lazyload
+  endif
+
+  if aspect_ratio == blank
+    assign aspect_ratio = image.aspect_ratio
+  endif
+
+  assign sizes = '100vw'
+
+  # ✅ FIX: Proper responsive widths
+  assign final_widths = '400, 800, 1200, 1600'
+
+  # ✅ FIX: Default high-res width (Retina safe)
+  assign width = 1200
+
+  # ✅ FIX: Safer lazyload handling
+  if lazyload
+    assign loading = 'lazy'
+  else
+    assign loading = 'eager'
+  endif
+
+  assign fetch_priority = 'auto'
+
+  assign is_header_and_template = false
+  if section.location == 'template' or section.location == 'header'
+    assign is_header_and_template = true
+  endif
+
+  if section.index == 1 and is_header_and_template
+    assign loading = 'eager'
+    assign fetch_priority = 'high'
+  endif
+
+  assign alt = alt | default: 'Image'
+  if disable_alt
+    assign alt = ''
+  endif
+
+  if show_placeholder_product == null
+    assign show_placeholder_product = false
+  endif
+
+  assign container_class = 'xo-image'
+  assign container_style = '--xo-ratio-percent: ' | append: aspect_ratio | append: '; --x-pos: ' | append: image.presentation.focal_point.x | append: '%; --y-pos: ' | append: image.presentation.focal_point.y | append: '%'
+
+  if class
+    assign container_class = container_class | append: ' ' | append: class
+  endif
+%}
+
+<div class="{{ container_class }}" style="{{ container_style }}">
+  {%- if image != blank -%}
+
+    {{
+      image
+      | image_url: width: width
+      | image_tag:
+        loading: loading,
+        width: image.width,
+        height: image.height,
+        class: class,
+        sizes: sizes,
+        widths: final_widths,
+        fetchpriority: fetch_priority,
+        alt: alt
+    }}
+
+  {%- else -%}
+    <div class="xo-image__placeholder" style="--xo-ratio-percent: {{ aspect_ratio }}">
+      {% if show_placeholder_product %}
+        {{ placeholder | default: 'collection-1' | placeholder_svg_tag: 'placeholder-svg' }}
+      {% else %}
+        {{ placeholder | default: 'detailed-apparel-1' | placeholder_svg_tag: 'placeholder-svg' }}
+      {% endif %}
+    </div>
+  {%- endif -%}
+</div>
